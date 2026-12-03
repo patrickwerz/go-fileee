@@ -1,0 +1,16 @@
+fileee/types.go
+  h_37bd91732473d8 6,142-145,163,169-188,194-217,219,222,225-245,487,495-498,508,511,514,517,520,523,526,529,532,535,538,541,544,547,550,553,556,559,648-772,778-795
+fileee/update_roundtrip_test.go
+  h_37bd91732473d8 74-141
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d5abfc6d26e2c46e982e7f09bfbf1985f3c0fcb2",
+  "prompts": {},
+  "humans": {
+    "h_37bd91732473d8": {
+      "author": "Patrick Werz <patrick.werz@showpad.com>"
+    }
+  }
+}
