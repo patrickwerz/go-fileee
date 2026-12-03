@@ -1,0 +1,16 @@
+fileee/types.go
+  h_37bd91732473d8 144,171,216-236,244
+fileee/update_roundtrip_test.go
+  h_37bd91732473d8 142-188
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "326aec47be88d170971bb0503a67ed3d4d400e93",
+  "prompts": {},
+  "humans": {
+    "h_37bd91732473d8": {
+      "author": "Patrick Werz <patrick.werz@showpad.com>"
+    }
+  }
+}
