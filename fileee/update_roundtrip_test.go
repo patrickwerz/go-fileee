@@ -139,3 +139,50 @@ func TestDocumentUpdate_LosslessEnvelopeAndUnchangedAttributes(t *testing.T) {
 		t.Errorf("title wrapper incorrect after patch: %+v", title)
 	}
 }
+
+func TestDocumentUpdate_PreservesUploadAttributeExtraFields(t *testing.T) {
+	docJSON := `{
+		"id":"d3","version":0,"created":"2024-12-15T22:25:07.123Z","modified":"2024-12-15T22:25:07.560Z",
+		"deleted":false,"status":"CLASSIFIED",
+		"pages":[{"id":"p1","imageVersion":2,"contentVersion":7}],
+		"uploadAttribute":{"originalFileType":"JPG","newUpload":true,"connectType":"EMAIL","sourceId":"src-1","sourceAccountId":"acc-1","sourceAccountName":"Inbox","mergedDocuments":{"a":1}},
+		"sharedSpaceIds":[],
+		"forbiddenActions":[],
+		"attributes":{"type":"COMPOSED","attributeGroup":"COMPOSED","source":"SYSTEM","modified":"2024-12-15T22:25:07.560Z","data":{
+			"read":{"value":false,"type":"BOOLEAN","source":"USER","modified":"2024-12-15T22:25:07.560Z"}
+		}}
+	}`
+	var captured map[string]any
+	srv := newMockServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPut && r.URL.Path == "/api/documents/rest/d3" {
+			body, _ := io.ReadAll(r.Body)
+			_ = json.Unmarshal(body, &captured)
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(200)
+			_, _ = w.Write([]byte(`{"id":"d3","version":1}`))
+			return
+		}
+		jsonHandler(t, ensureSessionRoutes())(w, r)
+	}))
+	c := newTestClientAgainstMockServer(t, srv)
+
+	var doc Document
+	if err := json.Unmarshal([]byte(docJSON), &doc); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	tr := true
+	doc.Attributes.Read = &tr
+	if _, err := c.Documents.Update(context.Background(), &doc); err != nil {
+		t.Fatalf("Update: %v", err)
+	}
+
+	if captured["created"] != "2024-12-15T22:25:07.123Z" {
+		t.Errorf("created timestamp altered: %v", captured["created"])
+	}
+	ua, _ := captured["uploadAttribute"].(map[string]any)
+	for _, key := range []string{"connectType", "sourceId", "sourceAccountId", "sourceAccountName", "mergedDocuments"} {
+		if _, ok := ua[key]; !ok {
+			t.Errorf("uploadAttribute.%s was dropped on round-trip: %+v", key, ua)
+		}
+	}
+}

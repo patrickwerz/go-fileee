@@ -141,8 +141,7 @@ type Document struct {
 	ForbiddenActions []DocumentAction     `json:"forbiddenActions"`
 
 	rawAttributesEnvelope map[string]json.RawMessage
-	hadType               bool
-	hadShareInfo          bool
+	rawDoc                map[string]json.RawMessage
 }
 
 // ShareInformation bündelt die aktiven anonymen Freigaben eines Dokuments. ShareIDs sind die IDs der
@@ -169,8 +168,7 @@ func (d *Document) UnmarshalJSON(data []byte) error {
 
 	var topKeys map[string]json.RawMessage
 	if err := json.Unmarshal(data, &topKeys); err == nil {
-		_, d.hadType = topKeys["type"]
-		_, d.hadShareInfo = topKeys["shareInformation"]
+		d.rawDoc = topKeys
 	}
 
 	if len(aux.Attributes) > 0 && string(aux.Attributes) != "null" {
@@ -215,6 +213,27 @@ func (d Document) MarshalJSON() ([]byte, error) {
 		attrsJSON = b
 	}
 
+	if len(d.rawDoc) > 0 {
+		out := make(map[string]json.RawMessage, len(d.rawDoc)+1)
+		for k, v := range d.rawDoc {
+			out[k] = v
+		}
+		out["attributes"] = attrsJSON
+		if b, err := json.Marshal(d.ID); err == nil {
+			out["id"] = b
+		}
+		if b, err := json.Marshal(d.Version); err == nil {
+			out["version"] = b
+		}
+		if b, err := json.Marshal(d.Deleted); err == nil {
+			out["deleted"] = b
+		}
+		if b, err := json.Marshal(d.Status); err == nil {
+			out["status"] = b
+		}
+		return json.Marshal(out)
+	}
+
 	aux := struct {
 		Attributes json.RawMessage `json:"attributes"`
 		shadow
@@ -222,27 +241,7 @@ func (d Document) MarshalJSON() ([]byte, error) {
 		Attributes: attrsJSON,
 		shadow:     shadow(d),
 	}
-	b, err := json.Marshal(aux)
-	if err != nil {
-		return nil, err
-	}
-
-	omitType := !d.hadType && d.Type == ""
-	omitShareInfo := !d.hadShareInfo && len(d.ShareInformation.ShareIDs) == 0
-	if !omitType && !omitShareInfo {
-		return b, nil
-	}
-	var out map[string]json.RawMessage
-	if err := json.Unmarshal(b, &out); err != nil {
-		return nil, err
-	}
-	if omitType {
-		delete(out, "type")
-	}
-	if omitShareInfo {
-		delete(out, "shareInformation")
-	}
-	return json.Marshal(out)
+	return json.Marshal(aux)
 }
 
 // Page ist eine einzelne Dokumentseite (API.md §4.1) — imageVersion/contentVersion steuern den
